@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emir - 3D Sunucu</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #090d25;
+  font-family: Arial, sans-serif;
+}
+
+#scene {
+  width: 100vw;
+  height: 100dvh;
+}
+
+.info {
+  position: fixed;
+  top: 15px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: white;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.info h2 {
+  margin: 0;
+  color: #eec65d;
+  text-shadow: 0 0 12px #278cff;
+}
+
+.info p {
+  font-size: 12px;
+  color: #b9caff;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="info">
+  <h2>EMİR - 3D SUNUCU</h2>
+  <p>Karakteri döndürmek için ekranda sürükle</p>
+</div>
+
+<div id="scene"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// SAHNE
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090d25);
+
+// KAMERA
+const camera = new THREE.PerspectiveCamera(
+  35,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+
+camera.position.set(0, 2.4, 9);
+
+// RENDER
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+document.getElementById("scene").appendChild(renderer.domElement);
+
+// KAMERA KONTROLÜ
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2.3, 0);
+controls.enableDamping = true;
+controls.minDistance = 5;
+controls.maxDistance = 13;
+controls.maxPolarAngle = Math.PI * 0.85;
+
+// IŞIKLAR
+scene.add(new THREE.HemisphereLight(0xb9d6ff, 0x25203b, 2));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 3);
+keyLight.position.set(4, 8, 6);
+keyLight.castShadow = true;
+scene.add(keyLight);
+
+const blueLight = new THREE.PointLight(0x176cff, 35, 15);
+blueLight.position.set(-4, 3, -2);
+scene.add(blueLight);
+
+const goldLight = new THREE.PointLight(0xffb83e, 25, 12);
+goldLight.position.set(4, 4, -2);
+scene.add(goldLight);
+
+// MATERYALLER
+function material(color, roughness = 0.65) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness
+  });
+}
+
+const skin = material(0xf0b58d);
+const hair = material(0x30201b);
+const suit = material(0x172443);
+const shirt = material(0xffffff);
+const black = material(0x17151b);
+const gold = material(0xe9b94d);
+const eyeWhite = material(0xffffff, 0.3);
+const iris = material(0x75421e);
+const pupil = material(0x100d0b);
+const mouthMat = material(0x642d29);
+
+// KARAKTER GRUBU
+const emir = new THREE.Group();
+scene.add(emir);
+
+// KÜRE OLUŞTURUCU
+function sphere(parent, name, x, y, z,
+                sx, sy, sz, mat) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 32, 24),
+    mat
+  );
+
+  mesh.name = name;
+  mesh.position.set(x, y, z);
+  mesh.scale.set(sx, sy, sz);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  parent.add(mesh);
+  return mesh;
+}
+
+// SİLİNDİR OLUŞTURUCU
+function cylinder(parent, x, y, z,
+                  radiusTop, radiusBottom,
+                  height, mat) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      radiusTop, radiusBottom, height, 32
+    ),
+    mat
+  );
+
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+// VÜCUT
+sphere(emir, "Gövde", 0, 1.45, 0, 0.72, 0.9, 0.4, suit);
+
+// GÖMLEK
+sphere(emir, "Gömlek", 0, 1.9, 0.35, 0.29, 0.49, 0.12, shirt);
+
+// CEKET YAKALARI
+const lapel1 = sphere(emir, "Sol yaka", -0.23, 1.9, 0.38, 0.18, 0.52, 0.07, suit);
+lapel1.rotation.z = -0.35;
+
+const lapel2 = sphere(emir, "Sağ yaka", 0.23, 1.9, 0.38, 0.18, 0.52, 0.07, suit);
+lapel2.rotation.z = 0.35;
+
+// KRAVAT
+const tie = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.055, 0.12, 0.7, 4),
+  black
+);
+tie.position.set(0, 1.55, 0.47);
+emir.add(tie);
+
+sphere(emir, "Kravat düğümü", 0, 1.95, 0.47, 0.09, 0.1, 0.07, black);
+
+// BOYUN
+cylinder(emir, 0, 2.3, 0, 0.22, 0.22, 0.4, skin);
+
+// KAFA - BÜYÜK
+const head = new THREE.Group();
+head.position.set(0, 3.05, 0);
+emir.add(head);
+
+sphere(head, "Büyük kafa", 0, 0, 0, 0.95, 1.05, 0.78, skin);
+
+// KULAKLAR
+sphere(head, "Sol kulak", -0.94, -0.02, 0, 0.2, 0.3, 0.18, skin);
+sphere(head, "Sağ kulak", 0.94, -0.02, 0, 0.2, 0.3, 0.18, skin);
+
+// SAÇ ANA KÜTLESİ
+sphere(head, "Saç", 0, 0.65, -0.03, 0.96, 0.53, 0.78, hair);
+
+// DALGALI SAÇ DETAYLARI
+for (let i = 0; i < 9; i++) {
+  const x = -0.7 + i * 0.175;
+
+  sphere(
+    head,
+    "Saç buklesi",
+    x,
+    0.91 + Math.sin(i * 0.8) * 0.08,
+    0.15,
+    0.23,
+    0.2,
+    0.28,
+    hair
+  );
+}
+
+// KAŞLAR
+const browL = sphere(head, "Sol kaş", -0.4, 0.28, 0.68, 0.28, 0.09, 0.1, hair);
+browL.rotation.z = 0.12;
+
+const browR = sphere(head, "Sağ kaş", 0.4, 0.28, 0.68, 0.28, 0.09, 0.1, hair);
+browR.rotation.z = -0.12;
+
+// GÖZLER
+for (const x of [-0.39, 0.39]) {
+  sphere(head, "Göz akı", x, 0.02, 0.67, 0.25, 0.31, 0.15, eyeWhite);
+  sphere(head, "Kahverengi göz", x, 0.01, 0.8, 0.145, 0.19, 0.07, iris);
+  sphere(head, "Göz bebeği", x, 0.01, 0.86, 0.075, 0.11, 0.04, pupil);
+  sphere(head, "Göz ışığı", x - 0.035, 0.07, 0.895, 0.035, 0.04, 0.02, eyeWhite);
+}
+
+// BURUN
+sphere(head, "Burun", 0, -0.17, 0.77, 0.14, 0.18, 0.16, skin);
+
+// GÜLÜMSEYEN AĞIZ
+sphere(head, "Ağız", 0, -0.48, 0.68, 0.3, 0.12, 0.09, mouthMat);
+sphere(head, "Alt dudak", 0, -0.57, 0.7, 0.21, 0.055, 0.04, skin);
+
+// KOLLAR
+const armL = sphere(emir, "Sol kol", -0.8, 1.5, 0, 0.2, 0.63, 0.23, suit);
+armL.rotation.z = -0.35;
+
+const armR = sphere(emir, "Sağ kol", 0.8, 1.5, 0, 0.2, 0.63, 0.23, suit);
+armR.rotation.z = 0.35;
+
+// ELLER
+sphere(emir, "Sol el", -0.96, 0.94, 0.06, 0.22, 0.2, 0.18, skin);
+sphere(emir, "Sağ el", 0.96, 0.94, 0.06, 0.22, 0.2, 0.18, skin);
+
+// BACAKLAR
+const legL = cylinder(emir, -0.32, 0.48, 0, 0.19, 0.22, 0.9, suit);
+const legR = cylinder(emir, 0.32, 0.48, 0, 0.19, 0.22, 0.9, suit);
+
+// AYAKKABILAR
+sphere(emir, "Sol ayakkabı", -0.32, 0.08, 0.15, 0.25, 0.13, 0.42, black);
+sphere(emir, "Sağ ayakkabı", 0.32, 0.08, 0.15, 0.25, 0.13, 0.42, black);
+
+// ZEMİN
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(5, 64),
+  material(0x111a3d)
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.08;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// ALTIN PLATFORM
+const platform = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.5, 1.6, 0.12, 64),
+  new THREE.MeshStandardMaterial({
+    color: 0x263b70,
+    metalness: 0.5,
+    roughness: 0.3
+  })
+);
+platform.position.y = -0.02;
+platform.receiveShadow = true;
+scene.add(platform);
+
+// ANİMASYON
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const t = clock.getElapsedTime();
+
+  head.position.y = 3.05 + Math.sin(t * 1.5) * 0.025;
+  head.rotation.y = Math.sin(t * 0.6) * 0.045;
+
+  emir.position.y = Math.sin(t * 1.5) * 0.025;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// EKRAN BOYUTU
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+</script>
+</body>
+  </html>
+  
